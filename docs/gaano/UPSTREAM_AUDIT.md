@@ -16,7 +16,7 @@ Upstream already computes gradients, chooses some gradient-informed layer direct
 
 ## Phase 3-5 status at this audit
 
-The audited branch has no baseline workflow runs returned by the public Actions branch query and no commit statuses returned by the connected GitHub check. The local environment has no `cmake`, `ctest`, C++ compiler, Ninja, MSBuild, or Docker command on PATH. A reproducible baseline build and measured benchmark are therefore **blocked**, not passed. Phase 4 gradient extraction and Phase 5 candidate path generation must start by reusing the existing APIs described in [INTEGRATION_POINTS.md](INTEGRATION_POINTS.md); new behavior remains unverified until a build and comparison can run.
+The audited commit has no workflow runs returned by the public Actions commit query and no statuses returned by the connected GitHub check. Visual Studio 2022 Community includes CMake 3.31.6, Ninja 1.12.1 and MSVC 14.44 outside PATH. A complete source checkout and the engine's dependency bundle are not yet available locally, so no configure/build or measured benchmark has passed. Phase 4 gradient extraction and Phase 5 candidate path generation must start by reusing the existing APIs described in [INTEGRATION_POINTS.md](INTEGRATION_POINTS.md); new behavior remains unverified until a build and comparison can run.
 
 ## License
 
