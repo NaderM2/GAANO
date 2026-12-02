@@ -1,0 +1,18 @@
+# Confirmed gaps and hypotheses
+
+Pinned source: [`6b565e20d5d3edd76d657907d56d4903fb0d9c0f`](https://github.com/NaderM2/GAANO/commit/6b565e20d5d3edd76d657907d56d4903fb0d9c0f). A gap below means absent from the *inspected route*, not a claim that no implementation exists anywhere in this large repository.
+
+## Confirmed from the inspected code
+
+1. The native conformal angle computation returns **one angle per layer** via a grid vote, not a spatially varying angle within each connected region ([`contour_solid_angles`, lines 883-905](https://github.com/NaderM2/GAANO/blob/6b565e20d5d3edd76d657907d56d4903fb0d9c0f/engine/src/libslic3r/Nonplanar/ConformalLayers.cpp#L883-L905)). The nested print consumes that angle template in [`NativePrint.cpp:914-926`](https://github.com/NaderM2/GAANO/blob/6b565e20d5d3edd76d657907d56d4903fb0d9c0f/engine/src/libslic3r/Nonplanar/NativePrint.cpp#L914-L926). A second basic gradient calculator would duplicate existing work.
+2. Fixed-head SmoothMorph sets at most one top direction from configuration or mesh-wide inference in [`deform_print_config`, lines 177-199](https://github.com/NaderM2/GAANO/blob/6b565e20d5d3edd76d657907d56d4903fb0d9c0f/engine/src/libslic3r/Nonplanar/DeformSlice.cpp#L177-L199). The inspected route contains no explicit comparison of several path directions using emitted Z-limited time and head clearance before selecting one.
+3. `FieldObjective` estimates road direction but its B/C axis-time term is guarded by `m.rotary` in [`FieldObjective.cpp:891-908`](https://github.com/NaderM2/GAANO/blob/6b565e20d5d3edd76d657907d56d4903fb0d9c0f/engine/src/libslic3r/Nonplanar/FieldObjective.cpp#L891-L908) and [`FieldObjective.cpp:1366-1378`](https://github.com/NaderM2/GAANO/blob/6b565e20d5d3edd76d657907d56d4903fb0d9c0f/engine/src/libslic3r/Nonplanar/FieldObjective.cpp#L1366-L1378). It is not a three-axis direction candidate selector.
+4. Existing timing in `choose_deform_slice` compares a curved-layer proposal against curved shells using proxy time, RMS, moves and overhang ([`DeformSlice.cpp:2087-2125`](https://github.com/NaderM2/GAANO/blob/6b565e20d5d3edd76d657907d56d4903fb0d9c0f/engine/src/libslic3r/Nonplanar/DeformSlice.cpp#L2087-L2125)). It does not compare alternate path angles for the same curved-layer method in the inspected function.
+
+## Hypotheses requiring benchmark or broader inspection
+
+- A local gradient-aligned direction may reduce Z motion and print time. It could also create longer travel or weaker infill; no gain is established by source inspection. The current vote already aims along contours ([`ConformalLayers.cpp:893-905`](https://github.com/NaderM2/GAANO/blob/6b565e20d5d3edd76d657907d56d4903fb0d9c0f/engine/src/libslic3r/Nonplanar/ConformalLayers.cpp#L893-L905)).
+- Boundary gradients might become invalid where `HeightField::sample` returns `NoData`; inspect caller masking and measure before classifying this as a defect ([`HeightField.cpp:47-70`](https://github.com/NaderM2/GAANO/blob/6b565e20d5d3edd76d657907d56d4903fb0d9c0f/engine/src/libslic3r/Nonplanar/HeightField.cpp#L47-L70)).
+- Nested prints and repeated field/order relaxation might dominate runtime on large meshes; profile first. The nested path is visible in [`NativePrint.cpp:899-926`](https://github.com/NaderM2/GAANO/blob/6b565e20d5d3edd76d657907d56d4903fb0d9c0f/engine/src/libslic3r/Nonplanar/NativePrint.cpp#L899-L926) and relaxation in [`OrientationField.cpp:2512-2580`](https://github.com/NaderM2/GAANO/blob/6b565e20d5d3edd76d657907d56d4903fb0d9c0f/engine/src/libslic3r/Nonplanar/OrientationField.cpp#L2512-L2580).
+
+No print-quality, collision, speed, or performance outcome is claimed until a baseline build and repeatable comparison exist.
