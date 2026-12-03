@@ -1,6 +1,6 @@
 # Reproducible baseline and candidate benchmark plan
 
-Pinned source baseline: [`6b565e20d5d3edd76d657907d56d4903fb0d9c0f`](https://github.com/NaderM2/GAANO/commit/6b565e20d5d3edd76d657907d56d4903fb0d9c0f). **No measurements are reported in this document.** The baseline build has not passed: Visual Studio's tools are available, but the complete source and dependency bundle have not been retrieved, and the audited commit has no public Actions run.
+Pinned source baseline: [`6b565e20d5d3edd76d657907d56d4903fb0d9c0f`](https://github.com/NaderM2/GAANO/commit/6b565e20d5d3edd76d657907d56d4903fb0d9c0f). **No measurements are reported in this document.** The baseline build has not passed: the complete feature-branch source archive was retrieved, but the dependency bundle and engine binary are still unavailable. The attempted Windows configuration is recorded in [PHASE3_BASELINE_ATTEMPT.md](PHASE3_BASELINE_ATTEMPT.md).
 
 ## Phase 3 baseline gate
 
