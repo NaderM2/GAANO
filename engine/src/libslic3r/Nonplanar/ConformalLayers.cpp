@@ -1,4 +1,5 @@
 #include "ConformalLayers.hpp"
+#include "GaanoDirection.hpp"
 #include "libslic3r/Nonplanar/Research.hpp"
 #include "CurvedTopsSurface.hpp"
 
@@ -875,7 +876,7 @@ double conformal_band_height(const HeadEnvelope &head, double layer_height)
 }
 
 std::string contour_solid_angles(const LayerField &field, const std::vector<ExPolygons> &domains, const std::vector<double> &levels,
-                                 double flat_angle, bool sparse, double *dominant)
+                                 double flat_angle, bool sparse, double *dominant, double z_speed_ratio)
 {
     std::array<double, 18> votes {};
     constexpr double Step = 2., Eps = 0.25, MinSlope = 0.035;
@@ -883,6 +884,7 @@ std::string contour_solid_angles(const LayerField &field, const std::vector<ExPo
     for (size_t k = 0; k < domains.size() && k < levels.size(); ++k) {
         double sxx = 0., sxy = 0., syy = 0., slope = 0.;
         size_t n = 0;
+        std::vector<std::array<double, 2>> sampled_slopes;
         const BoundingBox bb = get_extents(domains[k]);
         if (bb.defined)
             for (double x = unscale<double>(bb.min.x()) + 0.5 * Step; x < unscale<double>(bb.max.x()); x += Step)
@@ -892,7 +894,11 @@ std::string contour_solid_angles(const LayerField &field, const std::vector<ExPo
                         continue;
                     const double gx = (field.z_at(Vec2d(x + Eps, y), levels[k]) - field.z_at(Vec2d(x - Eps, y), levels[k])) / (2. * Eps);
                     const double gy = (field.z_at(Vec2d(x, y + Eps), levels[k]) - field.z_at(Vec2d(x, y - Eps), levels[k])) / (2. * Eps);
+                    if (!std::isfinite(gx) || !std::isfinite(gy))
+                        continue;
                     sxx += gx * gx, sxy += gx * gy, syy += gy * gy, slope += std::hypot(gx, gy), ++n;
+                    if (!sparse && z_speed_ratio > 0.)
+                        sampled_slopes.push_back({ gx, gy });
                 }
         double angle = flat_angle + 90. * double(k % 2);
         if (n > 0 && slope / double(n) > MinSlope) {
@@ -900,6 +906,8 @@ std::string contour_solid_angles(const LayerField &field, const std::vector<ExPo
             angle = steepest + 90. + (sparse ? (k % 2 ? 45. : -45.) : 0.);
             const double contour = std::fmod(std::fmod(steepest + 90., 180.) + 180., 180.);
             votes[size_t(contour / 10.) % 18] += slope;
+            if (!sparse && z_speed_ratio > 0.)
+                angle = Gaano::candidate_direction(angle, sampled_slopes, z_speed_ratio);
         }
         angle = std::fmod(std::fmod(angle, 180.) + 180., 180.);
         out << (k ? "," : "") << std::lround(angle);

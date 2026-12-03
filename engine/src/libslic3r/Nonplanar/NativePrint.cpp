@@ -902,6 +902,18 @@ void build_native_patch(PrintObject &object, const std::shared_ptr<const LayerFi
     const bool conformal = object.config().nonplanar_mode.value == NonplanarMode::ConformalLayers ||
                            object.config().nonplanar_mode.value == NonplanarMode::Slant;
     const bool slant = object.config().nonplanar_mode.value == NonplanarMode::Slant;
+    const char *gaano_switch = std::getenv("GAANO_DIRECTION_CANDIDATES");
+    const bool gaano_direction = gaano_switch != nullptr && *gaano_switch == '1' && !slant && kinematics->rotary_count() == 0;
+    double gaano_z_ratio = 0.;
+    if (gaano_direction) {
+        double max_z_speed = 0.;
+        for (double speed : object.print()->config().machine_max_speed_z.values)
+            if (std::isfinite(speed) && speed > 0. && (max_z_speed == 0. || speed < max_z_speed))
+                max_z_speed = speed;
+        const double nominal = object.printing_region(0).config().internal_solid_infill_speed.get_at(0);
+        if (max_z_speed > 0. && std::isfinite(nominal) && nominal > 0.)
+            gaano_z_ratio = 0.8 * max_z_speed / nominal;
+    }
     if (conformal) {
         if (const PrintRegionConfig &rcfg = object.printing_region(0).config(); rcfg.nonplanar_top_order.value != NonplanarTopOrder::Follow)
             config.set_deserialize_strict("top_surface_pattern", nonplanar_top_monotonic(rcfg) ? "monotonic" : "rectilinear");
@@ -917,7 +929,7 @@ void build_native_patch(PrintObject &object, const std::shared_ptr<const LayerFi
         double dominant = -1.;
         config.set_deserialize_strict("solid_infill_rotate_template",
                                       contour_solid_angles(*field, domains, tops, object.printing_region(0).config().solid_infill_direction.value,
-                                                           false, &dominant));
+                                                           false, &dominant, gaano_z_ratio));
         if (dominant >= 0.)
             config.set_key_value("internal_bridge_angle", new ConfigOptionFloat(dominant < 1. ? 180. : dominant));
         if (const auto *pattern = config.option<ConfigOptionEnum<InfillPattern>>("sparse_infill_pattern");
